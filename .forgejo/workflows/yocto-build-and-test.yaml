@@ -102,6 +102,7 @@ jobs:
         SSTATE_DIR: "/buildcache/sstate-cache"
     steps:
       - uses: actions/checkout@v4
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/setup@main
       - id: config
         uses: ./.forgejo/actions/board-yocto-config
         with:
@@ -174,14 +175,13 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           DEPLOY: ${{ steps.deploy.outcome }}
         run: |
-          R=.forgejo/scripts/results
           X=results/build.xml
-          $R record $X "build-${RISCV_MACHINE}" config "${CONFIG:-skipped}"
-          $R record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" \
+          results record $X "build-${RISCV_MACHINE}" config "${CONFIG:-skipped}"
+          results record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" \
             --log "results/logs/cooker/${RISCV_MACHINE}/console-latest.log" --match '^ERROR:'
-          $R record $X "build-${RISCV_MACHINE}" deploy "${DEPLOY:-skipped}"
+          results record $X "build-${RISCV_MACHINE}" deploy "${DEPLOY:-skipped}"
       - if: ${{ always() }}
-        uses: ./.forgejo/actions/collect-results
+        uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
         with:
           name: build-${{ matrix.machine }}
 
@@ -237,6 +237,7 @@ jobs:
         LG_PROXY: ${{ vars.TFTP_SERVER_HOST }}
     steps:
       - uses: actions/checkout@v4
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/setup@main
       - uses: ./.forgejo/actions/run-board-tests
         with:
           machine: ${{ matrix.machine }}
@@ -247,13 +248,12 @@ jobs:
           image: ${{ inputs.image || 'core-image-minimal' }}
           lg_exporter_ssh_key: ${{ secrets.LG_EXPORTER_SSH_KEY }}
           tftp_server_ssh_key: ${{ secrets.TFTP_SERVER_SSH_KEY }}
-          report_ssh_key: ${{ secrets.REPORT_SSH_KEY }}
           ssh_known_hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
           tftp_server: ${{ env.TFTP_SERVER }}
           tftp_user: ${{ env.TFTP_USER }}
           lg_coordinator: ${{ vars.LG_COORDINATOR_HOST }}
       - if: ${{ always() }}
-        uses: ./.forgejo/actions/collect-results
+        uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
         with:
           name: test-${{ matrix.machine }}
 
@@ -263,12 +263,7 @@ jobs:
     runs-on: light-maintenance
     container:
       image: ${{ vars.BOARDGARDEN_HOST }}/${{ vars.BOARDGARDEN_OWNER }}/lg-operator:v1
-      options: --add-host ${{ vars.TFTP_SERVER_HOST }}:${{ vars.TFTP_SERVER_IP }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.forgejo/actions/report-results
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
         with:
           name: yocto-build-and-test ${{ inputs.image || 'core-image-minimal' }}
-          report_ssh_key: ${{ secrets.REPORT_SSH_KEY }}
-          ssh_known_hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
-          tftp_server: ${{ env.TFTP_SERVER }}

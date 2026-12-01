@@ -84,6 +84,7 @@ jobs:
         SSTATE_DIR: "/buildcache/sstate-cache"
     steps:
       - uses: actions/checkout@v4
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/setup@main
       - id: config
         uses: ./.forgejo/actions/board-yocto-config
         with:
@@ -101,6 +102,7 @@ jobs:
           local_conf: ${{ steps.config.outputs.local_conf }}
           source_override: ${{ inputs.bitbake_setup_override }}
           overrides_dir: .forgejo/bitbake-configs
+          logs_dir: ${{ github.workspace }}/results/logs
 
       # The files boards/k3-pico-itx-8gb/board.yaml flashes, named as there
       # (as deploy-tftp-artifacts does for the nightly).
@@ -123,6 +125,17 @@ jobs:
         with:
           name: kvm-host-image
           path: ${{ github.workspace }}/host-images
+      - name: record build results
+        if: ${{ always() }}
+        env:
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          results record results/build.xml "build-host" bitbake "${BUILD:-skipped}" \
+            --log "results/logs/cooker/${HOST_MACHINE}/console-latest.log" --match '^ERROR:'
+      - if: ${{ always() }}
+        uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
+        with:
+          name: build-host
 
   build:
     needs: build-host
@@ -140,6 +153,7 @@ jobs:
         SSTATE_DIR: "/buildcache/sstate-cache"
     steps:
       - uses: actions/checkout@v4
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/setup@main
       - id: build
         uses: https://forgejo.baylibre.com/tgamblin/build-ptest-image@main
         with:
@@ -147,12 +161,25 @@ jobs:
           config_json: ./.forgejo/bitbake-configs/poky-master-dl-sstate-passthrough.conf.json
           source_override: ${{ startsWith(inputs.bitbake_setup_override, 'meta-riscv-') && 'none' || inputs.bitbake_setup_override }}
           overrides_dir: .forgejo/bitbake-configs
+          logs_dir: ${{ github.workspace }}/results/logs
       - uses: ./.forgejo/actions/stage-qemu-images
         with:
           image: core-image-ptest-${{ matrix.package }}
           artifact: ptest_image_${{ matrix.package }}
           machine: qemuriscv64
           images_path: ${{ steps.build.outputs.images_path }}
+      - name: record build results
+        if: ${{ always() }}
+        env:
+          NAME: build-${{ matrix.package }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          results record results/build.xml "$NAME" bitbake "${BUILD:-skipped}" \
+            --log "results/logs/cooker/qemuriscv64/console-latest.log" --match '^ERROR:'
+      - if: ${{ always() }}
+        uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
+        with:
+          name: build-${{ matrix.package }}
 
   compare:
     needs: [build-host, build]
@@ -171,6 +198,7 @@ jobs:
       BOARD_DIR: /home/root/ptest-kvm-compare
     steps:
       - uses: actions/checkout@v4
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/setup@main
 
       # Without a name, each artifact lands in its own
       # images/<artifact>/ subdir.
@@ -209,7 +237,7 @@ jobs:
         run: |
           mkdir -p logs
           touch logs/order.txt
-          python3 - <<'EOF' | tee logs/summary.md >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'EOF' > logs/comparison.md
           import pathlib, re, xml.etree.ElementTree as ET
 
           logs = pathlib.Path("logs")
@@ -273,9 +301,19 @@ jobs:
               print("| " + " | ".join(row) + " |")
           EOF
 
-      - name: upload logs
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v3
+      - if: ${{ !cancelled() }}
+        uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
         with:
-          name: ptest-kvm-compare-logs
-          path: logs/
+          name: compare
+          path: logs
+
+  report:
+    needs: [build-host, build, compare]
+    if: ${{ !cancelled() }}
+    runs-on: light-maintenance
+    container:
+      image: ${{ vars.BOARDGARDEN_HOST }}/${{ vars.BOARDGARDEN_OWNER }}/lg-operator:v1
+    steps:
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
+        with:
+          name: ptest-kvm-compare

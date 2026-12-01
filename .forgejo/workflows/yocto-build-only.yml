@@ -65,6 +65,7 @@ jobs:
         SSTATE_DIR: "/buildcache/sstate-cache"
     steps:
       - uses: actions/checkout@v4
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/setup@main
       - id: config
         uses: ./.forgejo/actions/board-yocto-config
         with:
@@ -82,3 +83,30 @@ jobs:
           local_conf: ${{ steps.config.outputs.local_conf }}
           source_override: ${{ inputs.bitbake_setup_override || 'none' }}
           overrides_dir: .forgejo/bitbake-configs
+          logs_dir: ${{ github.workspace }}/results/logs
+      - name: record build results
+        if: ${{ always() }}
+        env:
+          RISCV_MACHINE: ${{ matrix.machine }}
+          CONFIG: ${{ steps.config.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          X=results/build.xml
+          results record $X "build-${RISCV_MACHINE}" config "${CONFIG:-skipped}"
+          results record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" \
+            --log "results/logs/cooker/${RISCV_MACHINE}/console-latest.log" --match '^ERROR:'
+      - if: ${{ always() }}
+        uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
+        with:
+          name: build-${{ matrix.machine }}
+
+  report:
+    needs: [build]
+    if: ${{ !cancelled() }}
+    runs-on: light-maintenance
+    container:
+      image: ${{ vars.BOARDGARDEN_HOST }}/${{ vars.BOARDGARDEN_OWNER }}/lg-operator:v1
+    steps:
+      - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
+        with:
+          name: yocto-build-only ${{ inputs.image || 'core-image-full-cmdline' }}
