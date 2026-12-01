@@ -74,6 +74,8 @@ jobs:
           extra_local_conf: |
             DEFAULTTUNE = "${{ matrix.tune }}"
             FFMPEG_BENCH_OECONF = "${{ matrix.asm == 'off' && '--disable-asm' || '' }}"
+      - name: start build timer
+        run: echo "BUILD_T0=$(date +%s)" >> "$GITHUB_ENV"
       - id: build
         uses: https://forgejo.baylibre.com/tgamblin/build-yocto-image@main
         with:
@@ -86,6 +88,9 @@ jobs:
           source_override: ${{ inputs.bitbake_setup_override }}
           overrides_dir: .forgejo/bitbake-configs
           logs_dir: ${{ github.workspace }}/results/logs
+      - name: stop build timer
+        if: ${{ always() }}
+        run: echo "BUILD_SECS=$(( $(date +%s) - ${BUILD_T0:-$(date +%s)} ))" >> "$GITHUB_ENV"
       - uses: ./.forgejo/actions/stage-qemu-images
         with:
           image: ${{ env.IMAGE }}
@@ -98,7 +103,7 @@ jobs:
           NAME: build-${{ matrix.tune }}${{ matrix.asm == 'off' && '-noasm' || '' }}
           BUILD: ${{ steps.build.outcome }}
         run: |
-          results record results/build.xml "$NAME" bitbake "${BUILD:-skipped}" \
+          results record results/build.xml "$NAME" bitbake "${BUILD:-skipped}" --time "${BUILD_SECS:-0}" \
             --log "results/logs/cooker/qemuriscv64/console-latest.log" --match '^ERROR:'
       - if: ${{ always() }}
         uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main
@@ -124,6 +129,8 @@ jobs:
           machine: ${{ env.HOST_MACHINE }}
           image: ${{ env.HOST_IMAGE }}
           distro: testv
+      - name: start build timer
+        run: echo "BUILD_T0=$(date +%s)" >> "$GITHUB_ENV"
       - id: build
         uses: https://forgejo.baylibre.com/tgamblin/build-yocto-image@main
         with:
@@ -136,6 +143,9 @@ jobs:
           source_override: ${{ inputs.bitbake_setup_override }}
           overrides_dir: .forgejo/bitbake-configs
           logs_dir: ${{ github.workspace }}/results/logs
+      - name: stop build timer
+        if: ${{ always() }}
+        run: echo "BUILD_SECS=$(( $(date +%s) - ${BUILD_T0:-$(date +%s)} ))" >> "$GITHUB_ENV"
       # The files boards/k3-pico-itx-8gb/board.yaml flashes, named as there.
       - name: stage fastboot images
         env:
@@ -159,7 +169,7 @@ jobs:
         env:
           BUILD: ${{ steps.build.outcome }}
         run: |
-          results record results/build.xml "build-host" bitbake "${BUILD:-skipped}" \
+          results record results/build.xml "build-host" bitbake "${BUILD:-skipped}" --time "${BUILD_SECS:-0}" \
             --log "results/logs/cooker/${HOST_MACHINE}/console-latest.log" --match '^ERROR:'
       - if: ${{ always() }}
         uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main

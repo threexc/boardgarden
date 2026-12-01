@@ -72,6 +72,8 @@ jobs:
           machine: ${{ matrix.machine }}
           image: ${{ inputs.image || 'core-image-full-cmdline' }}
           distro: ${{ inputs.distro || 'testv' }}
+      - name: start build timer
+        run: echo "BUILD_T0=$(date +%s)" >> "$GITHUB_ENV"
       - id: build
         uses: https://forgejo.baylibre.com/tgamblin/build-yocto-image@main
         with:
@@ -84,6 +86,9 @@ jobs:
           source_override: ${{ inputs.bitbake_setup_override || 'none' }}
           overrides_dir: .forgejo/bitbake-configs
           logs_dir: ${{ github.workspace }}/results/logs
+      - name: stop build timer
+        if: ${{ always() }}
+        run: echo "BUILD_SECS=$(( $(date +%s) - ${BUILD_T0:-$(date +%s)} ))" >> "$GITHUB_ENV"
       - name: record build results
         if: ${{ always() }}
         env:
@@ -93,7 +98,7 @@ jobs:
         run: |
           X=results/build.xml
           results record $X "build-${RISCV_MACHINE}" config "${CONFIG:-skipped}"
-          results record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" \
+          results record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" --time "${BUILD_SECS:-0}" \
             --log "results/logs/cooker/${RISCV_MACHINE}/console-latest.log" --match '^ERROR:'
       - if: ${{ always() }}
         uses: https://forgejo.baylibre.com/tgamblin/report-results/collect@main

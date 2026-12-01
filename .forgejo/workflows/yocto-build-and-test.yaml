@@ -110,6 +110,8 @@ jobs:
           image: ${{ inputs.image || 'core-image-minimal' }}
           initramfs_image: ${{ inputs.initramfs_image || 'core-image-minimal-initramfs' }}
           distro: ${{ inputs.distro || 'testv' }}
+      - name: start build timer
+        run: echo "BUILD_T0=$(date +%s)" >> "$GITHUB_ENV"
       - id: build
         uses: https://forgejo.baylibre.com/tgamblin/build-yocto-image@main
         with:
@@ -122,6 +124,9 @@ jobs:
           source_override: ${{ inputs.bitbake_setup_override || 'none' }}
           overrides_dir: .forgejo/bitbake-configs
           logs_dir: ${{ github.workspace }}/results/logs
+      - name: stop build timer
+        if: ${{ always() }}
+        run: echo "BUILD_SECS=$(( $(date +%s) - ${BUILD_T0:-$(date +%s)} ))" >> "$GITHUB_ENV"
       # boot_cmd uses $ramdisk_addr_r:$filesize (explicit size), which skips
       # legacy-uImage header auto-detection in U-Boot - it loads whatever's at
       # that address raw. So deploy the raw cpio.gz as-is; a
@@ -177,7 +182,7 @@ jobs:
         run: |
           X=results/build.xml
           results record $X "build-${RISCV_MACHINE}" config "${CONFIG:-skipped}"
-          results record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" \
+          results record $X "build-${RISCV_MACHINE}" bitbake "${BUILD:-skipped}" --time "${BUILD_SECS:-0}" \
             --log "results/logs/cooker/${RISCV_MACHINE}/console-latest.log" --match '^ERROR:'
           results record $X "build-${RISCV_MACHINE}" deploy "${DEPLOY:-skipped}"
       - if: ${{ always() }}
