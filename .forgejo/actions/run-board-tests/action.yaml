@@ -2,9 +2,9 @@ name: 'Run board tests'
 description: >
   For a given Yocto MACHINE, drive labgrid to run the corresponding pytest
   suite against a physical board, writing the JUnit XML, HTML report, pytest
-  output and serial console logs to results/ in the workspace (for
-  collect-results), then upload them to the report server. Intended to be
-  used inside a job with a lg-operator container.
+  output and serial console logs to results/ in the workspace, for
+  report-results' collect action. Intended to be used inside a job with a
+  lg-operator container, after report-results' setup action.
 
 inputs:
   machine:
@@ -19,14 +19,11 @@ inputs:
   tftp_server_ssh_key:
     description: 'Private key for <tftp_user>@<tftp_server>'
     required: true
-  report_ssh_key:
-    description: 'Private key for reporter@<tftp_server>'
-    required: true
   ssh_known_hosts:
-    description: 'known_hosts covering the coordinator + TFTP/report server'
+    description: 'known_hosts covering the coordinator + TFTP server'
     required: true
   tftp_server:
-    description: 'Hostname of the TFTP + report server'
+    description: 'Hostname of the TFTP server'
     required: true
   tftp_user:
     description: 'SSH user on the TFTP server'
@@ -58,10 +55,6 @@ inputs:
       board-tests/test_riscv_profile.py (riscv-ext-probe).
     required: false
     default: ''
-  reports_root:
-    description: 'Subdirectory prefix under /testresults/ on the report server'
-    required: false
-    default: 'yocto/meta-riscv'
 
 runs:
   using: composite
@@ -231,27 +224,4 @@ runs:
         RISCV_MACHINE: ${{ inputs.machine }}
       run: |
         [ -f results/pytest.xml ] && exit 0
-        .forgejo/scripts/results record results/setup.xml "test-${RISCV_MACHINE}" setup error
-
-    - name: install report SSH key
-      if: ${{ !cancelled() }}
-      shell: bash
-      env:
-        REPORT_SSH_KEY: ${{ inputs.report_ssh_key }}
-      run: |
-        umask 077
-        printf '%s\n' "$REPORT_SSH_KEY" > ~/.ssh/id_rsa_report
-
-    - name: Deploy internal reports
-      if: ${{ !cancelled() }}
-      shell: bash
-      env:
-        RISCV_MACHINE: ${{ inputs.machine }}
-        TFTP_SERVER: ${{ inputs.tftp_server }}
-        REPORTS_ROOT: ${{ inputs.reports_root }}
-      run: |
-        REPORT_DIR="${REPORTS_ROOT}/${RISCV_MACHINE}/$(date +%Y%m%d)/${{ forgejo.run_id }}"
-        ssh -i ~/.ssh/id_rsa_report "reporter@${TFTP_SERVER}" "mkdir -p /testresults/$REPORT_DIR"
-        rsync -av -e "ssh -i ~/.ssh/id_rsa_report" \
-          "${{ github.workspace }}/results/" \
-          "reporter@${TFTP_SERVER}:/testresults/$REPORT_DIR/"
+        results record results/setup.xml "test-${RISCV_MACHINE}" setup error
