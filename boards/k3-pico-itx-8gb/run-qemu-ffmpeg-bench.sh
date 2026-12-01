@@ -8,6 +8,7 @@
 # rootfs only has room for a few images, so one build is staged at a time.
 # Used by the ffmpeg-bench workflow; BENCH_ITERATIONS etc. pass through to the
 # test.
+# Needs report-results' results script on PATH (its setup action).
 set -uo pipefail
 
 IMAGES=${IMAGES:-/home/labgrid/images}
@@ -20,6 +21,7 @@ export LG_QEMU_SMP=${LG_QEMU_SMP:-2} LG_QEMU_MEMORY=${LG_QEMU_MEMORY:-2048}
 
 if ! ssh kvm-host 'test -w /dev/kvm'; then
   echo "::error::/dev/kvm not usable on the board"
+  results record logs/setup.xml setup kvm error
   exit 1
 fi
 
@@ -40,6 +42,7 @@ for build in "${order[@]}"; do
     scp -q "${IMAGES}/${build}"/* "kvm-host:${BOARD_DIR}/"; }; then
     echo "::error::staging ${build} failed"
     touch "${out}/stage-failed"
+    results record "${out}/stage.xml" stage "${build}" error
     failed=1
     echo "::endgroup::"
     continue

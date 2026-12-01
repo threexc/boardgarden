@@ -10,6 +10,7 @@
 # Used by the ptest-kvm-compare and ptest-tune-compare workflows; expects
 # BOARD_DIR, LG_QEMU_SMP, LG_QEMU_MEMORY and PTEST_TIMEOUT (optionally IMAGES,
 # TCG, TCG_CPU and PTEST_RUNNER_TIMEOUT) in the environment.
+# Needs report-results' results script on PATH (its setup action).
 set -uo pipefail
 
 IMAGES=${IMAGES:-/home/labgrid/images}
@@ -18,6 +19,7 @@ modes=kvm
 
 if ! ssh kvm-host 'test -w /dev/kvm'; then
   echo "::error::/dev/kvm not usable on the board"
+  results record logs/setup.xml setup kvm error
   ssh kvm-host 'id; ls -l /dev/kvm; lsmod | grep -w kvm || echo "kvm module not loaded"' || true
   exit 1
 fi
@@ -38,6 +40,7 @@ for pkg in "${order[@]}"; do
   if ! scp -q "${IMAGES}/ptest_image_${pkg}"/* "kvm-host:${LG_QEMU_DIR}/"; then
     echo "::error::staging ${pkg} on the board failed"
     touch "logs/${pkg}/stage-failed"
+    results record "logs/${pkg}/stage.xml" stage "${pkg}" error
     failed=1
     echo "::endgroup::"
     continue
