@@ -1,13 +1,15 @@
 #!/bin/bash
 # shellcheck disable=SC2029 # BOARD_DIR is meant to expand locally
-# Boot every downloaded ptest image under the board's qemu-system-riscv64 via
-# qemu-guest.yaml, in random order, with KVM (and then TCG if TCG=true),
-# writing logs/<pkg>/<mode>/ and the run order to logs/order.txt.
+# Boot every downloaded ptest image (ptest_image_<label>, the label being a
+# package, or a tune for ptest-tune-compare) under the board's
+# qemu-system-riscv64 via qemu-guest.yaml, in random order, with KVM (and
+# then TCG if TCG=true), writing logs/<pkg>/<mode>/ and the run order to
+# logs/order.txt.
 # The board's rootfs only has room for about one ptest image, so each is
 # staged just before its runs and removed right after.
-# Used by the ptest-kvm-compare workflow; expects BOARD_DIR, LG_QEMU_SMP,
-# LG_QEMU_MEMORY and PTEST_TIMEOUT (optionally IMAGES, TCG, TCG_CPU and
-# PTEST_RUNNER_TIMEOUT) in the environment.
+# Used by the ptest-kvm-compare and ptest-tune-compare workflows; expects
+# BOARD_DIR, LG_QEMU_SMP, LG_QEMU_MEMORY and PTEST_TIMEOUT (optionally IMAGES,
+# TCG, TCG_CPU and PTEST_RUNNER_TIMEOUT) in the environment.
 set -uo pipefail
 
 IMAGES=${IMAGES:-/home/labgrid/images}
