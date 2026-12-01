@@ -250,3 +250,5 @@ jobs:
       - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
         with:
           name: ffmpeg-bench
+          workflow_inputs: ${{ toJSON(inputs) }}
+          workflow_file: .forgejo/workflows/ffmpeg-bench.yaml

@@ -327,3 +327,5 @@ jobs:
       - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
         with:
           name: ptest-kvm-compare
+          workflow_inputs: ${{ toJSON(inputs) }}
+          workflow_file: .forgejo/workflows/ptest-kvm-compare.yaml

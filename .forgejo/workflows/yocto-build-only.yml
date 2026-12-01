@@ -115,3 +115,5 @@ jobs:
       - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
         with:
           name: yocto-build-only ${{ inputs.image || 'core-image-full-cmdline' }}
+          workflow_inputs: ${{ toJSON(inputs) }}
+          workflow_file: .forgejo/workflows/yocto-build-only.yml
