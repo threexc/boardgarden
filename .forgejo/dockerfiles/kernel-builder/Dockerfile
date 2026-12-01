@@ -22,7 +22,9 @@ RUN apt-get update && \
     libncurses-dev \
     libssl-dev \
     locales \
-    rsync && \
+    python3 \
+    rsync \
+    xz-utils && \
     case ${TARGETPLATFORM} in \
         "linux/amd64") \
 	    DEBIAN_FRONTEND=noninteractive apt-get install -y \
