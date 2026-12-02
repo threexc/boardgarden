@@ -307,6 +307,5 @@ jobs:
     steps:
       - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
         with:
-          name: ptest-tune-compare ${{ inputs.package }}
           workflow_inputs: ${{ toJSON(inputs) }}
           workflow_file: .forgejo/workflows/ptest-tune-compare.yaml

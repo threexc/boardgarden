@@ -271,6 +271,5 @@ jobs:
     steps:
       - uses: https://forgejo.baylibre.com/tgamblin/report-results/report@main
         with:
-          name: yocto-build-and-test ${{ inputs.image || 'core-image-minimal' }}
           workflow_inputs: ${{ toJSON(inputs) }}
           workflow_file: .forgejo/workflows/yocto-build-and-test.yaml
