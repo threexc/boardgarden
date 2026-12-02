@@ -161,7 +161,7 @@ runs:
           echo "${DISTRO_FRAGMENT}"
           echo "EOF"
           echo "targets=${TARGETS# }"
-          echo "fragments=core/yocto/root-login-with-empty-password"
+          echo "fragments=oe-core/yocto/root-login-with-empty-password"
           echo "local_conf<<EOF"
           printf '%s\n' "${LOCAL_CONF[@]}"
           [ -z "${EXTRA_LOCAL_CONF}" ] || printf '%s\n' "${EXTRA_LOCAL_CONF}"
