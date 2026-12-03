@@ -6,7 +6,7 @@
                 "branch": "master-next",
                 "remotes": {
                     "origin": {
-                        "uri": "https://git.openembedded.org/openembedded-core"
+                        "uri": "https://github.com/openembedded/openembedded-core"
                     }
                 },
                 "rev": "master-next"

@@ -3,28 +3,21 @@
     "sources": {
         "bitbake": {
             "git-remote": {
-                "uri": "https://git.openembedded.org/bitbake",
+                "uri": "https://github.com/openembedded/bitbake",
                 "branch": "master",
                 "rev": "master"
             }
         },
         "openembedded-core": {
             "git-remote": {
-                "uri": "https://git.openembedded.org/openembedded-core",
+                "uri": "https://github.com/openembedded/openembedded-core",
                 "branch": "master",
                 "rev": "master"
             }
         },
         "meta-yocto": {
             "git-remote": {
-                "uri": "https://git.yoctoproject.org/meta-yocto",
-                "branch": "master",
-                "rev": "master"
-            }
-        },
-        "yocto-docs": {
-            "git-remote": {
-                "uri": "https://git.yoctoproject.org/yocto-docs",
+                "uri": "https://github.com/yoctoproject/meta-yocto",
                 "branch": "master",
                 "rev": "master"
             }

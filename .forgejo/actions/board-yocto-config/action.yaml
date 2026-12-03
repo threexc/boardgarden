@@ -77,12 +77,12 @@ runs:
         MACHINE_INFO="$GITHUB_WORKSPACE/.forgejo/scripts/machine-info"
         case "${DISTRO}" in
           nodistro)
-            CONFIG_JSON=.forgejo/bitbake-configs/meta-riscv-oe-nodistro-master.conf.json
+            CONFIG_JSON=.forgejo/bitbake-configs/boardgarden-oe-nodistro-master.conf.json
             CONFIGURATION=nodistro
             DISTRO_FRAGMENT=
             ;;
           testv)
-            CONFIG_JSON=https://forgejo.baylibre.com/tgamblin/meta-testv/raw/branch/main/bitbake-registry/meta-testv-oe-master.conf.json
+            CONFIG_JSON=.forgejo/bitbake-configs/boardgarden-testv-oe-master.conf.json
             CONFIGURATION=testv
             DISTRO_FRAGMENT=distro/testv
             ;;
