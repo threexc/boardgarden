@@ -97,7 +97,11 @@ variants:
       # Not built by the newer K3 BSP: leave these NOR partitions as they are.
       flash:
         env: null
-        esos: null
+        # The vendor SPL loads ESOS from here and starts its real-time cores
+        # at 0x100200000-0x100c00000, where booti and bootm now put the
+        # kernel. Overwrite the old vendor esos.itb so the SPL skips it.
+        # esos-blank.bin is zeros, put in the TFTP fastboot dir by hand.
+        esos: esos-blank.bin
         opensbi: null
   # Same MACHINE as mainline, but TFTP-booted from the vendor U-Boot on
   # SPI-NOR as one FIT image (kernel, DTB and initramfs), storage untouched.
