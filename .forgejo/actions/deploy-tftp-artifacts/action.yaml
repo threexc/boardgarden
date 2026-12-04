@@ -108,9 +108,12 @@ runs:
         # Not every BSP builds all of the boot firmware (newer K3 ones drop
         # esos.itb, fw_dynamic.itb and u-boot-env-default.bin), so skip what's
         # missing; a board.yaml flash entry naming one fails at flash time.
+        # vendor-u-boot.itb isn't build output: it's put in the deploy dir by
+        # hand for k3-pico-itx-mainline, whose own U-Boot can't do fastboot.
         rsync -avzL --ignore-missing-args -e "${RSH}" \
           "${SRC}"/FSBL.bin \
           "${SRC}"/u-boot.itb \
+          "${SRC}"/vendor-u-boot.itb \
           "${SRC}"/bootinfo_spinor.bin \
           "${SRC}"/u-boot-env-default.bin \
           "${SRC}"/esos.itb \
