@@ -87,6 +87,13 @@ variants:
       subdir: k3-pico-itx-mainline
     fastboot:
       image_dir: /home/labgrid/k3-pico-itx-mainline-fastboot
+      # Mainline U-Boot has no fastboot, so stage the vendor BSP's U-Boot to
+      # do the flashing. FSBL.bin is the vendor SPL in both BSPs, but this
+      # BSP's u-boot.itb is mainline: vendor-u-boot.itb is a u-boot.itb from
+      # a k3-pico-itx (vendor) build, copied here by hand.
+      stage:
+        - FSBL.bin
+        - vendor-u-boot.itb
       # Not built by the newer K3 BSP: leave these NOR partitions as they are.
       flash:
         env: null
