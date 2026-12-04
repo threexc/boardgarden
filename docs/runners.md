@@ -104,5 +104,5 @@ actions: each job writes JUnit XML and raw logs to a results directory
 and its `collect` action uploads it as `results-<job>`. A final `report` job
 merges them into one `index.html` (verdict, per-job table, failure excerpts,
 links to logs and pytest-html reports) plus `summary.md`, uploaded as the
-`results-report` artifact alongside the run's other artifacts. Download and
-unzip it, then open `index.html`.
+`report-<workflow>-<run number>-<date>` artifact alongside the run's other
+artifacts. Download and unzip it, then open `index.html`.
