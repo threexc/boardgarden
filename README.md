@@ -94,10 +94,11 @@ The `actions` directory holds local composite actions shared by the workflows
 (machine discovery, TFTP deployment, running board tests, etc.), and
 `scripts/machine-info` queries `boards/machines.tsv` from workflow steps.
 The `bitbake-configs` directory contains templates for running Yocto-specific
-workflows, while the `dockerfiles` directory contains definitions for the
-`container-builder`, `kernel-builder`, `labgrid-operator`, `qemu-builder`, and
-`yocto-builder` container images
-stored in the registry.
+workflows. The `container-builder`, `kernel-builder`, `lg-operator`,
+`qemu-builder`, and `yocto-builder` container images the workflows run in are
+built in
+[boardgarden-containers](https://forgejo.baylibre.com/tgamblin/boardgarden-containers)
+and stored in the registry.
 
 For the list of runners, repository secrets, and repository variables these
 workflows expect, see [docs/runners.md](docs/runners.md). It also contains a

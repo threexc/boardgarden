@@ -6,21 +6,17 @@
 |---|---|---|
 | `yocto-build` | `yocto-build-and-test`, `weekly-build-only` (via `build-yocto-image` + `deploy-to-tftp`), `ffmpeg-bench`, `ptest-tune-compare` (builds) | Cores, RAM, storage, Docker, `/buildcache` bind-mount |
 | `board-test` | `yocto-build-and-test` (via `run-board-tests`), `ptest-kvm-compare`, `ffmpeg-bench` (KVM `bench` job), `ptest-tune-compare` (`compare` job) | Docker, network route to the exporter/TFTP server |
-| `light-maintenance` | `build-push-containers`, `lint`, `validate-manifests`, `renovate`, every build/test workflow's `report` job (via [report-results](https://forgejo.baylibre.com/tgamblin/report-results)) | Docker, outbound to Forgejo + ghcr.io |
+| `light-maintenance` | `lint`, `validate-manifests`, `renovate`, every build/test workflow's `report` job (via [report-results](https://forgejo.baylibre.com/tgamblin/report-results)) | Docker, outbound to Forgejo + ghcr.io |
 
 ## Host containers
 
 The registered Forgejo instance also acts as the container registry.
 
-Images built by `build-push-containers.yaml`:
-
-- `${BOARDGARDEN_HOST}/${BOARDGARDEN_OWNER}/yocto-builder`
-- `${BOARDGARDEN_HOST}/${BOARDGARDEN_OWNER}/container-builder`
-- `${BOARDGARDEN_HOST}/${BOARDGARDEN_OWNER}/lg-operator`
-
-These are built weekly and on push to `.forgejo/dockerfiles/**`. First bootstrap
-on a new instance requires manually running this workflow once (or seeding
-images by push from a workstation).
+The `yocto-builder`, `container-builder`, `lg-operator`, `kernel-builder`, and
+`qemu-builder` images are built and pushed as
+`${BOARDGARDEN_HOST}/${BOARDGARDEN_OWNER}/<name>` by
+[boardgarden-containers](https://forgejo.baylibre.com/tgamblin/boardgarden-containers),
+which also documents the registry secrets and first bootstrap.
 
 ## Repo variables
 
@@ -41,8 +37,6 @@ Set these in Settings → Actions → Secrets.
 | Secret | Used by | What it is |
 |---|---|---|
 | `LG_EXPORTER_SSH_KEY` | `run-board-tests` | Private key granting the runner login as `labgrid@` on the exporter host (`halifax`) |
-| `REGISTRY_TOKEN` | `build-push-containers` | Forgejo container registry token (paired with `REGISTRY_USERNAME`) |
-| `REGISTRY_USERNAME` | `build-push-containers` | Forgejo user or bot with `write:package` scope |
 | `RENOVATE_TOKEN` | `renovate` | Forgejo bot PAT with `read:repository`, `write:repository`, `write:issue` |
 | `SSH_KNOWN_HOSTS` | `deploy-to-tftp` (via `setup-ssh`), `run-board-tests` | Multi-line known_hosts covering every host the runner will ssh to (TFTP server, Labgrid exporter host — all `halifax` today; the coordinator needs no ssh). Seed with `ssh-keyscan -H -T 10 <host>` |
 | `TFTP_SERVER_SSH_KEY` | `deploy-to-tftp` → `setup-ssh`; `run-board-tests` | Private key for `auto@halifax`. rsync build artifacts into `/srv/tftp/<board>/` |
@@ -93,7 +87,7 @@ sudo install -d -o 1500 -g 1500 /buildcache/{downloads,sstate-cache}
 ```
 
 `1500` is the default UID/GID for the custom containers from
-`.forgejo/dockerfiles`.
+[boardgarden-containers](https://forgejo.baylibre.com/tgamblin/boardgarden-containers).
 
 ## Results and reports
 
