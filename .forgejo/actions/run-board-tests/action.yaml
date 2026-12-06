@@ -175,8 +175,9 @@ runs:
         else
           RESERVE_FILTER="name=$(sed -n 1p <<< "$ROWS" | cut -f1)"
         fi
-        eval `uv run labgrid-client reserve --shell $RESERVE_FILTER`
-        echo $LG_TOKEN
+        eval "$(uv run labgrid-client reserve --shell "$RESERVE_FILTER")"
+        # For the release step, which runs even if this one fails.
+        echo "LG_TOKEN=${LG_TOKEN}" >> "$GITHUB_ENV"
         # Multiple boards/<name> dirs can share the same yocto_machine (RAM
         # variants, etc.), so which one the reservation actually allocated
         # can't be guessed from RISCV_MACHINE alone - it has to come from
@@ -196,23 +197,31 @@ runs:
           exit 1
         fi
         echo "resolved board: ${BOARD} (place: ${ALLOCATED_PLACE}, env: ${CLIENT})"
+        echo "LG_CLIENT_ENV=boards/${BOARD}/${CLIENT}" >> "$GITHUB_ENV"
         uv run labgrid-client -p + lock
         uv run labgrid-client -p + show
         TESTS="--pyargs labgrid_boardkit.tests"
         [ -d "boards/$BOARD/pytest" ] && TESTS="$TESTS boards/$BOARD/pytest"
         [ "$IMAGE" = testv-profile-test ] && TESTS="$TESTS board-tests/test_riscv_profile.py"
         mkdir -p results/console
-        # bash runs this with -e -o pipefail, so a failing pytest sets
-        # EXIT_CODE here instead of skipping the power off and release below.
-        EXIT_CODE=0
         BOARD="$BOARD" uv run pytest -vvv \
           --junitxml=results/pytest.xml \
           --html=results/report.html --self-contained-html \
           --lg-log=results/console \
-          --lg-env "boards/$BOARD/$CLIENT" $TESTS 2>&1 | tee results/pytest.log || EXIT_CODE=$?
-        uv run labgrid-client -p + -c "boards/$BOARD/$CLIENT" pw off
-        uv run labgrid-client -p + release
-        exit $EXIT_CODE
+          --lg-env "boards/$BOARD/$CLIENT" $TESTS 2>&1 | tee results/pytest.log
+
+    # Separate from the step above so the board is freed however that step
+    # ends (failure, timeout, cancel); composite actions have no post steps.
+    - name: power off and release board
+      if: ${{ always() && env.LG_TOKEN != '' }}
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        if [ -n "${LG_CLIENT_ENV:-}" ]; then
+          uv run labgrid-client -p + -c "$LG_CLIENT_ENV" pw off || true
+        fi
+        uv run labgrid-client -p + release || true
+        uv run labgrid-client cancel-reservation || true
 
     # Anything failing before pytest (reservation, image fetch) leaves no
     # pytest.xml; record that so the summary doesn't show the machine as clean.
