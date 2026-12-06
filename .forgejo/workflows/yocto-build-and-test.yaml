@@ -230,10 +230,19 @@ jobs:
 
   test:
     needs: [discover, collect_built_machines]
+    # Skip when no build succeeded, so 'report' still runs.
+    if: ${{ needs.collect_built_machines.outputs.matrix != '[]' }}
     runs-on: board-test
+    # A hung boot otherwise holds the board until the runner's own timeout.
+    timeout-minutes: 120
     strategy:
+      # One board failing must not cancel the others mid-test.
+      fail-fast: false
       matrix:
-        machine: ${{ fromJSON(needs.collect_built_machines.outputs.matrix) }}
+        # An empty matrix leaves the job blocked forever on Forgejo (the
+        # matrix is expanded before 'if' is checked), so give it a
+        # placeholder entry for 'if' to skip when nothing was built.
+        machine: ${{ fromJSON(needs.collect_built_machines.outputs.matrix != '[]' && needs.collect_built_machines.outputs.matrix || '["none"]') }}
     container:
       image: ${{ vars.BOARDGARDEN_HOST }}/${{ vars.BOARDGARDEN_OWNER }}/lg-operator:v1
       options: --add-host ${{ vars.TFTP_SERVER_HOST }}:${{ vars.TFTP_SERVER_IP }}
