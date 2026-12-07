@@ -13,10 +13,10 @@ these map to `LG_COORDINATOR_HOST`/`LG_PROXY` in CI).
   instance name (`%i`) must match a `boards/<name>` directory, e.g.
   `boards/bananapi-f3` → `labgrid-exporter@bananapi-f3.service`.
 
-Both assume a dedicated `labgrid` system user/group, in the `dialout` and
-`plugdev` groups (adjust `SupplementaryGroups=` in the exporter unit for
-your distro if device nodes use different groups), and a `boards/.venv`
-already built via `uv sync` (see the top-level [README](../README.md#boards)).
+Both assume a dedicated `labgrid` system user/group, in the `dialout`,
+`plugdev` and `gpio` groups (adjust `SupplementaryGroups=` in the exporter
+unit for your distro if device nodes use different groups), and the repo-root
+`.venv` already built via `uv sync` (see the top-level [README](../README.md#boards)).
 
 ## Configuration
 
@@ -35,6 +35,16 @@ already match your layout.
 
 ## Install
 
+The exporter needs the `gpio` group for `/sys/class/gpio/export`
+([99-gpio.rules](../udev/99-gpio.rules)). Debian doesn't create it:
+
+```bash
+sudo groupadd --system gpio   # if it does not already exist
+sudo usermod -aG dialout,plugdev,gpio labgrid
+```
+
+Then install the units:
+
 ```bash
 sudo cp systemd_services/labgrid-coordinator.service systemd_services/labgrid-exporter@.service /etc/systemd/system/
 sudo mkdir -p /etc/labgrid
@@ -46,7 +56,7 @@ sudo systemctl enable --now labgrid-coordinator.service
 
 # on each exporter host, one instance per board directory under boards/:
 sudo systemctl enable --now labgrid-exporter@bananapi-f3.service
-sudo systemctl enable --now labgrid-exporter@k3-pico-itx.service
+sudo systemctl enable --now labgrid-exporter@k3-pico-itx-8gb.service
 sudo systemctl enable --now labgrid-exporter@muse-pi-pro.service
 sudo systemctl enable --now labgrid-exporter@beaglev-fire.service
 ```

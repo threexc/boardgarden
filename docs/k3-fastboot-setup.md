@@ -115,7 +115,7 @@ cd /home/labgrid/boardgarden
 uv sync
 ```
 
-The exporter unit runs `labgrid-exporter` from `boards/.venv`. If you use a different checkout location, set `BOARDGARDEN_ROOT` in `/etc/labgrid/boardgarden.env` (see [section 2.5](#25-coordinator-and-exporter-services)).
+The exporter unit runs `labgrid-exporter` from the `.venv` that `uv sync` creates at the top of the checkout. If you use a different checkout location, set `BOARDGARDEN_ROOT` in `/etc/labgrid/boardgarden.env` (see [section 2.5](#25-coordinator-and-exporter-services)).
 
 ### 2.4 Matching the Hardware in `exporter.yaml`
 

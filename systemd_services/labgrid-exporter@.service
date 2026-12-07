@@ -1,7 +1,9 @@
 [Unit]
 Description=Labgrid %i Exporter
-After=labgrid-coordinator.service
-Requires=labgrid-coordinator.service
+# The coordinator usually runs on another host, so don't require it; this
+# only orders startup when it does share the host. If the coordinator is
+# unreachable and the exporter exits, Restart= retries it.
+After=network-online.target labgrid-coordinator.service
 Wants=network-online.target
 StartLimitIntervalSec=0
 
@@ -14,7 +16,7 @@ EnvironmentFile=-/etc/labgrid/boardgarden.env
 # first, labgrid's udev matching can read a gpiochip's sysfs attrs mid-populate
 # and crash the whole exporter instead of retrying.
 ExecStartPre=/usr/bin/udevadm settle --timeout=10
-ExecStart=/bin/sh -c 'exec "${BOARDGARDEN_ROOT}/boards/.venv/bin/labgrid-exporter" -n "%i-exporter" "${BOARDGARDEN_ROOT}/boards/%i/exporter.yaml"'
+ExecStart=/bin/sh -c 'exec "${BOARDGARDEN_ROOT}/.venv/bin/labgrid-exporter" -n "%i-exporter" "${BOARDGARDEN_ROOT}/boards/%i/exporter.yaml"'
 Restart=always
 RestartSec=30
 User=labgrid
