@@ -36,11 +36,15 @@ for pkg in "${order[@]}"; do
   export LG_QEMU_DIR="${BOARD_DIR}/${pkg}"
   mkdir -p "logs/${pkg}"
   echo "::group::stage ${pkg}"
-  ssh kvm-host "rm -rf ${BOARD_DIR} && mkdir -p ${LG_QEMU_DIR} && df -h ${BOARD_DIR}"
-  if ! scp -q "${IMAGES}/ptest_image_${pkg}"/* "kvm-host:${LG_QEMU_DIR}/"; then
+  # Into the report too, so a stage error says why (e.g. out of space).
+  ls -lL "${IMAGES}/ptest_image_${pkg}"/ 2>&1 | tee "logs/${pkg}/stage.log"
+  ssh kvm-host "rm -rf ${BOARD_DIR} && mkdir -p ${LG_QEMU_DIR} && df -h ${BOARD_DIR}" 2>&1 \
+    | tee -a "logs/${pkg}/stage.log"
+  if ! scp -q "${IMAGES}/ptest_image_${pkg}"/* "kvm-host:${LG_QEMU_DIR}/" 2>> "logs/${pkg}/stage.log"; then
+    tail -n 5 "logs/${pkg}/stage.log"
     echo "::error::staging ${pkg} on the board failed"
     touch "logs/${pkg}/stage-failed"
-    results record "logs/${pkg}/stage.xml" stage "${pkg}" error
+    results record "logs/${pkg}/stage.xml" stage "${pkg}" error --log "logs/${pkg}/stage.log"
     failed=1
     echo "::endgroup::"
     continue
