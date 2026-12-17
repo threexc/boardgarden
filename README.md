@@ -112,8 +112,12 @@ by every board come from
 package that `pyproject.toml` depends on. The fundamental actions used (such
 as setting a TFTP server's IP address on the U-Boot prompt) are more or less
 the same across boards, so they live there rather than here. To work on both
-at once, point the `labgrid-boardkit` source in `pyproject.toml` at a local
-clone with `{ path = "<clone>", editable = true }`.
+at once, point `pyproject.toml` at a local clone by adding:
+
+```
+[tool.uv.sources]
+labgrid-boardkit = { path = "<clone>", editable = true }
+```
 
 Assuming you have `uv` installed, you can set up the Python virtual environment
 with all of the necessary modules by doing `uv sync`.
