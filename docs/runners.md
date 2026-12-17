@@ -4,8 +4,8 @@
 
 | Label | Used by | Requirements |
 |---|---|---|
-| `yocto-build` | `yocto-build-and-test`, `weekly-build-only` (via `build-yocto-image` + `deploy-to-tftp`), `ffmpeg-bench`, `ptest-tune-compare` (builds) | Cores, RAM, storage, Docker, `/buildcache` bind-mount |
-| `board-test` | `yocto-build-and-test` (via `run-board-tests`), `ptest-kvm-compare`, `ffmpeg-bench` (KVM `bench` job), `ptest-tune-compare` (`compare` job) | Docker, network route to the exporter/TFTP server |
+| `yocto-build` | `yocto-build-and-test`, `weekly-build-only` (via `build-yocto-image` + `deploy-to-tftp`), `ffmpeg-bench`, `ptest-tune-compare`, `ptest-tune-hw-bench` (builds) | Cores, RAM, storage, Docker, `/buildcache` bind-mount |
+| `board-test` | `yocto-build-and-test` (via `run-board-tests`), `ptest-kvm-compare`, `ffmpeg-bench` (KVM `bench` job), `ptest-tune-compare` (`compare` job), `ptest-tune-hw-bench` (`bench` job) | Docker, network route to the exporter/TFTP server |
 | `light-maintenance` | `lint`, `validate-manifests`, `renovate`, every build/test workflow's `report` job (via [report-results](https://forgejo.baylibre.com/tgamblin/report-results)) | Docker, outbound to Forgejo + ghcr.io |
 
 ## Host containers

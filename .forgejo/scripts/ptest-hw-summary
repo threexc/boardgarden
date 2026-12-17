@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Usage: ptest-hw-summary <logs dir> <package> <tunes, as a JSON array>
+
+Compare the ptest-tune-hw-bench runs in <logs dir>/<tune>/ (junit.xml and
+ptest.log from board-tests/test_ptest_hw.py) as markdown: durations, result
+counts, and the tests whose result isn't the same for every tune.
+"ptest-hw-summary --self-check" tests this script.
+"""
+
+import json
+import pathlib
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+MAX_DIFFS = 200
+
+
+def results(log):
+    """{test: PASS|FAIL|SKIP} and the number of errors in ptest output. A test
+    name seen again gets a " (2)" etc. suffix."""
+    tests, seen, errors = {}, {}, 0
+    for line in log.splitlines():
+        line = line.strip()
+        if m := re.match(r"(PASS|FAIL|SKIP): (.+)", line):
+            seen[m[2]] = n = seen.get(m[2], 0) + 1
+            tests[m[2] if n == 1 else f"{m[2]} ({n})"] = m[1]
+        # As in ptest-kvm-compare.
+        elif re.match(r"(ERROR|TIMEOUT): |make(\[\d+\])?: \*\*\* ", line):
+            errors += 1
+    return tests, errors
+
+
+def summary(logs, package, tunes):
+    base = "riscv64gc" if "riscv64gc" in tunes else tunes[0]
+    secs, tests, errors, done = {}, {}, {}, {}
+    for tune in tunes:
+        junit, log = logs / tune / "junit.xml", logs / tune / "ptest.log"
+        cases = ET.parse(junit).iter("testcase") if junit.is_file() else ()
+        secs[tune] = {tc.get("name"): float(tc.get("time")) for tc in cases}
+        text = log.read_text(errors="replace") if log.is_file() else ""
+        tests[tune], errors[tune] = results(text)
+        # A run cut short (timeout, lost connection) isn't a fast one.
+        done[tune] = "STOP: ptest-runner" in text and "test_ptests" in secs[tune]
+
+    yield f"## core-image-ptest-{package} by tune (k3-pico-itx-8gb, mainline BSP)\n"
+    yield f"| tune | flash + boot (s) | ptest (s) | pass/fail/skip/error | speed-up vs {base} |"
+    yield "|---|---|---|---|---|"
+    for tune in tunes:
+        if not (logs / tune).is_dir():
+            yield f"| {tune} | not run | | | |"
+            continue
+        boot = secs[tune].get("test_booted_tune")
+        boot = "-" if boot is None else f"{boot:.0f}"
+        counts = [list(tests[tune].values()).count(r) for r in ("PASS", "FAIL", "SKIP")]
+        counts = "/".join(str(c) for c in [*counts, errors[tune]])
+        if not done[tune]:
+            yield f"| {tune} | {boot} | incomplete | {counts} | - |"
+            continue
+        t = secs[tune]["test_ptests"]
+        speedup = f"{secs[base]['test_ptests'] / t:.2f}x" if done[base] and t else "-"
+        yield f"| {tune} | {boot} | {t:.0f} | {counts} | {speedup} |"
+    order = logs / "order.txt"
+    yield f"\nRun order: {' '.join(order.read_text().split()) if order.is_file() else ''}"
+
+    ran = [t for t in tunes if done[t]]
+    if len(ran) < 2:
+        return
+    names = dict.fromkeys(n for t in ran for n in tests[t])
+    diffs = [(n, r) for n in names if len(set(r := [tests[t].get(n, "-") for t in ran])) > 1]
+    yield f"\n### Tests with different results: {len(diffs)}\n"
+    if diffs:
+        yield f"| test | {' | '.join(ran)} |"
+        yield "|---" * (len(ran) + 1) + "|"
+        for name, r in diffs[:MAX_DIFFS]:
+            yield f"| {name.replace('|', chr(92) + '|')} | {' | '.join(r)} |"
+        if len(diffs) > MAX_DIFFS:
+            yield f"\n{len(diffs) - MAX_DIFFS} more not shown; see each tune's ptest.log."
+
+
+def self_check():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        logs = pathlib.Path(d)
+
+        def run(tune, secs, log):
+            (logs / tune).mkdir()
+            (logs / tune / "ptest.log").write_text(log)
+            (logs / tune / "junit.xml").write_text(
+                '<testsuites><testsuite><testcase name="test_booted_tune" time="60"/>'
+                f'<testcase name="test_ptests" time="{secs}"/></testsuite></testsuites>'
+            )
+
+        run("riscv64gc", 100, "PASS: a\nFAIL: b|c\nPASS: a\nERROR: x\nSTOP: ptest-runner\n")
+        run("rva23u64", 50, "PASS: a\nPASS: b|c\nPASS: a\nSTOP: ptest-runner\n")
+        run("rva22u64", 5, "PASS: a\n")
+        tunes = ["rva23u64", "riscv64gc", "rva22u64", "rva20u64"]
+        out = "\n".join(summary(logs, "p", tunes)).splitlines()
+    assert "| riscv64gc | 60 | 100 | 2/1/0/1 | 1.00x |" in out
+    assert "| rva23u64 | 60 | 50 | 3/0/0/0 | 2.00x |" in out
+    assert "| rva22u64 | 60 | incomplete | 1/0/0/0 | - |" in out
+    assert "| rva20u64 | not run | | | |" in out
+    assert "### Tests with different results: 1" in out
+    assert "| b\\|c | PASS | FAIL |" in out
+    print("ok")
+
+
+if sys.argv[1:] == ["--self-check"]:
+    self_check()
+elif len(sys.argv) == 4:
+    print("\n".join(summary(pathlib.Path(sys.argv[1]), sys.argv[2], json.loads(sys.argv[3]))))
+else:
+    sys.exit(__doc__)
